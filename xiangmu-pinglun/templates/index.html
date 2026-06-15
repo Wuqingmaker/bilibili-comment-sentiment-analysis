@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>评论情感分析</title>
+<style>
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "微软雅黑", system-ui;
+}
+body{
+    background: #fffbf0;
+    padding: 40px 20px;
+}
+.kuang{
+    max-width: 800px;
+    margin: 0 auto;
+    background: #fffef9;
+    border-radius: 16px;
+    padding: 36px;
+    box-shadow: 0 2px 12px rgba(230,180,200,0.15);
+}
+.biao_ti{
+    text-align: center;
+    color: #d898a8;
+    margin-bottom: 32px;
+    font-weight: 500;
+}
+.shu_ru_qu{
+    margin-bottom: 20px;
+}
+.zi_mu{
+    display: block;
+    margin-bottom: 8px;
+    color: #b88c98;
+    text-align: center;
+    font-size: 15px;
+}
+.shu_ru{
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid #f9e0e6;
+    border-radius: 10px;
+    outline: none;
+    font-size: 15px;
+    transition: 0.2s;
+    background: #fffcf2;
+}
+.shu_ru:focus{
+    border-color: #f2c8d4;
+}
+.an_niu{
+    width: 100%;
+    padding: 13px;
+    background: #f7d1da;
+    color: #a06878;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    margin-top: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.an_niu:hover{
+    background: #f2c0ce;
+}
+.ti_shi{
+    margin-top: 16px;
+    text-align: center;
+    font-size: 15px;
+    display: none;
+}
+.cuo_wu{
+    color: #d47888;
+}
+.cheng_gong{
+    color: #d8b870;
+}
+.tu_qu{
+    margin-top: 32px;
+    display: none;
+    text-align: center;
+}
+.tu_qu h3{
+    color: #d898a8;
+    margin-bottom: 16px;
+    font-weight: 500;
+}
+.tu_qu img{
+    width: 46%;
+    border-radius: 10px;
+    border: 1px solid #f9e0e6;
+    margin: 1%;
+}
+.ping_qu{
+    margin-top: 32px;
+}
+.ping_qu h3{
+    text-align: center;
+    color: #d898a8;
+    margin-bottom: 16px;
+    font-weight: 500;
+}
+.ping_xiang{
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: #fff7e8;
+    margin-bottom: 10px;
+    text-align: center;
+    line-height: 1.6;
+}
+.zheng_mian{
+    color: #d47888;
+}
+.zhong_xing{
+    color: #c8a068;
+}
+.fu_mian{
+    color: #88a8c8;
+}
+</style>
+</head>
+<body>
+<div class="kuang">
+<h2 class="biao_ti">我是B站评论情感分析小工具哩</h2>
+<div class="shu_ru_qu">
+<label class="zi_mu">给我您想查询的视频链接吧:></label>
+<input class="shu_ru" id="shipin_lian" placeholder="粘贴完整B站视频链接哦">
+</div>
+<div class="shu_ru_qu">
+<label class="zi_mu">想看我分析多少页的评论链接呢？（最多5页哩）</label>
+<input type="number" class="shu_ru" id="ye_shu" value="2" min="1" max="5">
+</div>
+<button class="an_niu" id="kai_shi">开始分析咯</button>
+<div class="ti_shi cuo_wu" id="cuowu_ti"></div>
+<div class="ti_shi cheng_gong" id="cg_ti"></div>
+<div class="tu_qu" id="tu_fen_qu">
+<h3>可视化图表</h3>
+<img id="tongji_tu">
+<img id="ciyun_tu">
+</div>
+<div class="ping_qu" id="ping_fen_qu">
+<h3>评论明细</h3>
+</div>
+</div>
+<script>
+let kai_shi = document.getElementById("kai_shi");
+let lian = document.getElementById("shipin_lian");
+let ye = document.getElementById("ye_shu");
+let cuo = document.getElementById("cuowu_ti");
+let cg = document.getElementById("cg_ti");
+let tu = document.getElementById("tu_fen_qu");
+let ping = document.getElementById("ping_fen_qu");
+kai_shi.onclick = function(){
+cuo.style.display = cg.style.display = tu.style.display = "none";
+ping.innerHTML = '<h3>评论明细</h3>';
+let l = lian.value.trim();
+if(!l){
+cuo.innerText="给我您想查询的视频链接吧:>";
+cuo.style.display="block";
+return
+}
+cg.innerText="正在处理，请等待";
+cg.style.display="block";
+let form = new FormData();
+form.append("shipin_lian",l);
+form.append("ye_shu",ye.value);
+fetch("/fen_xi",{method:"POST",body:form}).then(r=>r.json()).then(sj=>{
+cg.style.display="none";
+if(sj.zhuang_tai!="cheng_gong"){
+cuo.innerText="失败："+sj.zhuang_tai;
+cuo.style.display="block";
+return
+}
+cg.innerText="完成，共"+sj.zong_shu+"条评论";
+cg.style.display="block";
+tu.style.display="block";
+document.getElementById("tongji_tu").src=sj.tongji_tu+"?"+Date.now();
+document.getElementById("ciyun_tu").src=sj.ciyun_tu+"?"+Date.now();
+let html = "";
+sj.shu_ju.forEach(x=>{
+let bq = x.qing_gan=="zheng_mian"?"【正面】":x.qing_gan=="zhong_xing"?"【中性】":"【负面】";
+html += `<div class="ping_xiang ${x.qing_gan}">${bq} ${x.ping_lun}</div>`
+})
+ping.innerHTML += html;
+}).catch(e=>{
+cuo.innerText="网络出错";
+cuo.style.display="block"
+})
+}
+</script>
+</body>
+</html>
+
